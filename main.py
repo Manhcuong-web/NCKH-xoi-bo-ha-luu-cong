@@ -1,5 +1,6 @@
 import importlib.util
 from pathlib import Path
+import pandas as pd
 
 BASE_DIR = Path(__file__).resolve().parent
 DATA_DIR = BASE_DIR / "data"
@@ -14,6 +15,14 @@ SHOW_PLOTS = True     # Set False if running many new files at once
 SAVE_CSV = True
 SKIP_EXISTING = True  # True: only process new files; False: re-run all files
 
+# Map alternative sensor column names -> standard names expected by src/
+CHANNEL_RENAME_MAP = {
+    "Ch0_mm": "Location_1_mm",
+    "Ch1_mm": "Location_2_mm",
+    "Ch2_mm": "Location_3_mm",
+    "Ch3_mm": "Location_4_mm",
+}
+
 
 def load_module(module_name, file_path):
     """Load a numeric-prefixed Python file (e.g., 01_check_data.py) without import errors."""
@@ -23,6 +32,34 @@ def load_module(module_name, file_path):
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def load_raw_data(step1, data_path, chronological=True):
+    """Load .txt via step1, and auto-detect delimiter + column mapping for .csv files."""
+    if data_path.suffix.lower() == ".csv":
+        df = pd.read_csv(data_path, sep=None, engine="python", encoding="utf-8-sig")
+        df.columns = [str(c).strip() for c in df.columns]
+        df = df.dropna(how="all")
+        if chronological:
+            df = df.iloc[::-1].reset_index(drop=True)
+    else:
+        df = step1.load_scan_data(data_path, chronological=chronological)
+        df.columns = [str(c).strip() for c in df.columns]
+
+    rename_needed = {
+        old: new
+        for old, new in CHANNEL_RENAME_MAP.items()
+        if old in df.columns and new not in df.columns
+    }
+    if rename_needed:
+        print(f"  [INFO] Mapped columns: {rename_needed}")
+        df = df.rename(columns=rename_needed)
+
+    for col in CHANNEL_RENAME_MAP.values():
+        if col in df.columns:
+            df[col] = pd.to_numeric(df[col], errors="coerce")
+
+    return df
 
 
 def main():
@@ -68,7 +105,7 @@ def main():
         print(f"\n=== Processing: {data_path.name} ===")
         try:
             # Step 1: Load and validate raw data
-            df_raw = step1.load_scan_data(data_path, chronological=CHRONOLOGICAL)
+            df_raw = load_raw_data(step1, data_path, chronological=CHRONOLOGICAL)
             step1.check_scan_data(df_raw, k_edge=K_EDGE)
 
             # Step 2: Detrend profiles, save cleaned CSV, and plot 2D cross-sections
