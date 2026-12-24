@@ -1,4 +1,4 @@
-# Chạy code xử lý & vẽ địa hình đáy kênh 
+# Chạy code xử lý & vẽ địa hình đáy kênh NCKH
 
 Bộ code này giúp đọc file quét laser, tự khử nghiêng số liệu rồi xuất luôn bảng CSV sạch, hình mặt cắt 2D với mô hình 3D. Nhìn nhiều file vậy thôi chứ dùng quen thì nhanh gọn lắm, cứ làm theo mấy mục dưới đây là chạy mượt!
 
@@ -17,6 +17,7 @@ NCKH-xoi-bo-ha-luu-cong-main/
 │   ├── 01_check_data.py      # Đọc và kiểm tra file thô thôi (không sửa gì cả)
 │   ├── 02_plot_2d_profiles.py# Khử nghiêng, lưu CSV rồi vẽ 2D
 │   └── 03_plot_3d_model.py   # Lấy CSV ở bước 2 để dựng hình 3D
+├── .gitignore                # Danh sách file rác/nặng dặn Git đừng đẩy lên GitHub
 ├── analysis.ipynb            # Chỗ bấm chạy từng ô & xem hình trực tiếp
 ├── main.py                   # File chạy một lèo cả 3 bước
 └── requirements.txt          # Danh sách thư viện cần cài
@@ -78,16 +79,48 @@ Bấm `Ctrl + ~` (hoặc menu `...` → **Terminal** → **New Terminal**) rồi
 
 ---
 
-## Khi có số liệu đo mới thì làm sao?
+## Khi có số liệu đo mới thì thêm vào đâu?
 
 Nhớ một điều: **đừng xóa hay ghi đè** lên file gốc `Data_Scanning_test.txt` kẻo mất số liệu đối chiếu nhé! Có lần đo mới (ví dụ sau 30 phút hay đổi lưu lượng), bạn làm 3 bước đơn giản này:
 
-1. **Quăng file `.txt` mới vào thư mục `data/`**, đặt tên viết liền không dấu cho dễ tìm (như `Q302_before.txt`, `Q302_after30m.txt`).
+1. **Chép thêm file `.txt` mới vào thư mục `data/`** (để nằm cạnh file cũ), đặt tên viết liền không dấu cho dễ phân biệt từng đợt (như `Q302_before.txt`, `Q302_after30m.txt`, `lan2_luuluong_cao.txt`).
    - Bên trong cứ giữ giống file mẫu: các cột cách nhau bằng **Tab**, mã hóa `utf-8`, và đừng đổi tên mấy cột `Location_1_mm` đến `Location_4_mm` (có thêm `Date`, `Time` càng tốt).
 2. **Mở `main.py`**, tìm chỗ **`DATA_PATH`** rồi đổi `Data_Scanning_test.txt` thành tên file mới của bạn, nhớ bấm **`Ctrl + S`** lưu lại.
-3. **Chạy lại `%run main.py`** (hoặc lệnh Terminal ở trên). Kết quả mới (1 file `.csv` + 2 ảnh `.png`) sẽ tự nằm riêng trong `outputs/`, đồ cũ vẫn còn nguyên.
+3. **Chạy lại `%run main.py`** (hoặc lệnh Terminal ở trên). Kết quả mới (1 file `.csv` + 2 ảnh `.png`) sẽ tự nằm riêng trong `outputs/` theo đúng tên file mới, đồ cũ vẫn còn nguyên.
 
-*Lưu ý nhỏ:* Nếu bạn chạy lẻ từng file `02_plot_2d_profiles.py` hoặc `03_plot_3d_model.py` thì ngó xuống cuối file ở đoạn `if __name__ == "__main__":` nhé — chỗ đó đang ghi cứng tên `Data_Scanning_test.*`, muốn chạy riêng cho file mới thì sửa luôn tên ở đó. Còn chạy qua `main.py` thì nó tự hiểu theo `DATA_PATH` rồi.
+*Hai lưu ý nhỏ:*
+- Nếu bạn chạy lẻ từng file `02_plot_2d_profiles.py` hoặc `03_plot_3d_model.py` thì ngó xuống cuối file ở đoạn `if __name__ == "__main__":` nhé — chỗ đó đang ghi cứng tên `Data_Scanning_test.*`, muốn chạy riêng cho file mới thì sửa luôn tên ở đó. Còn chạy qua `main.py` thì nó tự hiểu theo `DATA_PATH` rồi.
+- Nếu muốn làm một dạng **thí nghiệm hoàn toàn khác** (khác số cột, khác format, không phải quét laser 4 đầu đo nữa) thì nên tạo hẳn một folder/repo mới cho đỡ rối code cũ.
+
+---
+
+## File `.gitignore` để làm gì?
+
+Hiểu nôm na thì `.gitignore` giống **"danh sách đen" dành riêng cho Git**. Mỗi lần bạn chạy `git add .`, Git sẽ liếc qua file này trước rồi **tự bỏ qua** hết mấy thứ nằm trong danh sách — không đóng gói, không đẩy lên GitHub.
+
+Cụ thể 4 dòng đang có trong `.gitignore`:
+
+| Dòng trong `.gitignore` | Vì sao cần chặn lại |
+| :--- | :--- |
+| `.venv/` | Chứa toàn bộ thư viện Python cài trên máy (nặng hàng trăm MB) và mang sang máy khác cũng không chạy được vì khác đường dẫn. Trên GitHub chỉ cần có `requirements.txt` là cài lại được đúng bộ đó. |
+| `__pycache__/` và `*.pyc` | File tạm Python tự đẻ ra lúc chạy code để lần sau mở nhanh hơn — đẩy lên chỉ rác repo. |
+| `.ipynb_checkpoints/` | Thư mục sao lưu tạm của Jupyter Notebook mỗi khi bạn sửa/chạy `analysis.ipynb`. |
+
+**Yên tâm tuyệt đối:** `.gitignore` **không xóa bất kỳ file nào trên máy bạn** cả — `.venv/` hay file tạm vẫn nằm nguyên đó để code chạy bình thường, nó chỉ chặn không cho chúng chui lên GitHub thôi. Sau này nếu có file số liệu thô quá nặng hoặc chưa muốn công khai, cứ thêm đường dẫn file đó xuống cuối `.gitignore` (ví dụ `data/raw_nang.txt`) là Git tự lờ đi ngay.
+
+---
+
+## Sửa code hoặc thêm data xong thì đẩy lên GitHub kiểu gì?
+
+Nhớ là bấm `Ctrl + S` rồi tắt VS Code thì file chỉ mới lưu trên máy tính thôi, **không tự bay lên GitHub** đâu nhé. Mỗi lần có thay đổi muốn đồng bộ lên GitHub, bạn mở Terminal (`Ctrl + ~`) rồi gõ đúng 3 dòng này:
+
+```powershell
+git add .
+git commit -m "Ghi chu ngan noi dung vua sua hoac them"
+git push
+```
+
+*(Lười gõ lệnh thì bấm icon **Source Control** hình nhánh rẽ ở cột trái VS Code hoặc nhấn `Ctrl + Shift + G` → gõ ghi chú ngắn → bấm **Commit** → **Sync Changes** là xong).*
 
 ---
 
